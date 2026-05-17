@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - InkFlow</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 min-h-screen p-8">
+<div class="max-w-3xl mx-auto">
+
+    <header class="flex justify-between items-center mb-12 border-b border-zinc-900 pb-6">
+        <div>
+            <h1 class="text-3xl font-black text-orange-500 italic uppercase tracking-tighter">ADMIN PAINEL</h1>
+            <p class="text-zinc-500 text-[10px] uppercase tracking-widest mt-1">Gestão de Orçamentos</p>
+        </div>
+        <button onclick="carregarPedidos()" class="px-6 py-2 bg-zinc-900 hover:bg-zinc-800 rounded border border-zinc-700 text-[10px] font-black uppercase tracking-widest transition-all">Atualizar Manual</button>
+    </header>
+
+    <div id="lista-pedidos" class="space-y-4">
+        <p class="text-zinc-500 italic text-sm text-center">Buscando novos pedidos na nuvem...</p>
+    </div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://ofsaxjsjabbsfgnnewrk.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9mc2F4anNqYWJic2Znbm5ld3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2MzEyODgsImV4cCI6MjA5NDIwNzI4OH0.Pm862IqT_yikDUUGPpjvSoHc8sh1bc-DL-LSJes6pnk";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// FUNÇÃO PARA BUSCAR APENAS PEDIDOS NOVOS
+async function carregarPedidos() {
+    // Note o .eq('status', 'new') - Só puxa os pendentes!
+    const { data, error } = await sb.from('booking_requests').select('*').eq('status', 'new').order('created_at', { ascending: false });
+    
+    const div = document.getElementById('lista-pedidos');
+    div.innerHTML = '';
+    
+    if (data && data.length > 0) {
+        data.forEach(p => {
+            div.innerHTML += `
+                <div class="p-6 bg-zinc-900 border border-zinc-800 rounded-xl flex justify-between items-center">
+                    <div class="flex-1">
+                        <div class="text-[9px] text-zinc-500 mb-2 font-mono uppercase font-bold">${new Date(p.created_at).toLocaleString('pt-BR')}</div>
+                        <div class="text-lg font-bold text-zinc-200 leading-tight">${p.message}</div>
+                    </div>
+                    <div class="flex gap-3">
+                        <a href="https://wa.me/5581999999999" target="_blank" class="px-6 py-3 bg-green-600 hover:bg-green-500 rounded text-white text-[10px] font-black uppercase shadow-lg transition-transform active:scale-95">Atender</a>
+                        <button onclick="concluirPedido('${p.id}')" class="px-6 py-3 bg-zinc-800 hover:bg-zinc-700 rounded text-zinc-400 hover:text-white border border-zinc-700 text-[10px] font-black uppercase shadow-lg transition-all active:scale-95">Concluir</button>
+                    </div>
+                </div>
+            `;
+        });
+    } else {
+        div.innerHTML = '<div class="p-12 border-2 border-dashed border-zinc-800 rounded-xl text-center"><p class="text-zinc-600 font-bold uppercase tracking-widest text-sm">Nenhum pedido pendente</p><p class="text-zinc-700 text-xs mt-2">Você está com a caixa zerada!</p></div>';
+    }
+}
+
+// NOVA FUNÇÃO PARA ARQUIVAR O PEDIDO
+async function concluirPedido(id) {
+    // Alerta de confirmação para o Júnior não clicar sem querer
+    if (confirm("Tem certeza que já atendeu esse cliente? O pedido vai sumir da tela.")) {
+        
+        // Atualiza o status no banco de dados
+        const { error } = await sb.from('booking_requests').update({ status: 'concluido' }).eq('id', id);
+        
+        if (!error) {
+            carregarPedidos(); // Atualiza a tela automaticamente
+        } else {
+            alert("Erro ao tentar concluir. Tente novamente.");
+            console.error(error);
+        }
+    }
+}
+
+// Inicia a tela
+window.onload = () => { carregarPedidos(); };
+</script>
+</body>
+</html>

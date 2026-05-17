@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-950 text-white p-8">
+    <div class="max-w-xl mx-auto border-2 border-zinc-800 p-8 rounded-3xl">
+        <h1 id="studio-name" class="text-4xl font-bold text-orange-500 uppercase italic">CONECTANDO...</h1>
+        <p id="studio-location" class="text-zinc-500 font-mono mt-2"></p>
+        
+        <div id="lista-fotos" class="mt-8 grid grid-cols-2 gap-4"></div>
+        
+        <div class="mt-8 space-y-4">
+            <h2 class="text-xs uppercase tracking-widest text-zinc-600 border-b border-zinc-900 pb-2">Serviços</h2>
+            <div id="lista-servicos" class="grid gap-2 italic text-zinc-500 text-sm">Buscando serviços...</div>
+        </div>
+
+        <div class="mt-12 pt-8 border-t border-zinc-900">
+            <h2 class="text-lg font-black text-orange-500 mb-6 uppercase tracking-widest text-center">Solicitar Orçamento</h2>
+            <form id="form-booking" class="space-y-4">
+                <input type="text" id="nome-cliente" placeholder="Seu nome" class="w-full p-4 bg-zinc-900 border border-zinc-800 rounded-xl outline-none focus:border-orange-500 transition-all text-white">
+                <textarea id="mensagem-pedido" placeholder="Descreva sua ideia (tamanho, local do corpo, estilo)..." class="w-full p-4 bg-zinc-900 border border-zinc-800 rounded-xl outline-none focus:border-orange-500 h-32 transition-all text-white"></textarea>
+                <button type="button" onclick="enviarPedido()" class="w-full p-4 bg-orange-600 hover:bg-orange-500 font-black rounded-xl transition-all text-white active:scale-95 uppercase text-sm tracking-widest shadow-lg shadow-orange-900/20">Enviar Pedido</button>
+            </form>
+        </div>
+    </div>
+
+<script>
+const SUPABASE_URL = "https://ofsaxjsjabbsfgnnewrk.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9mc2F4anNqYWJic2Znbm5ld3JrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg2MzEyODgsImV4cCI6MjA5NDIwNzI4OH0.Pm862IqT_yikDUUGPpjvSoHc8sh1bc-DL-LSJes6pnk";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// FUNÇÃO DE BUSCA DOS DADOS DO ESTÚDIO
+async function carregar() {
+    try {
+        const { data: studios } = await sb.from("studios").select("*").limit(1);
+        if (studios && studios.length > 0) {
+            const st = studios[0];
+            document.getElementById("studio-name").innerText = st.name;
+            document.getElementById("studio-location").innerText = st.city + " - " + st.state;
+        }
+
+        const { data: servs } = await sb.from("services").select("*");
+        if (servs && servs.length > 0) {
+            document.getElementById("lista-servicos").innerHTML = servs.map(s => `
+                <div class="p-3 bg-zinc-900 rounded-lg flex justify-between border border-zinc-800">
+                    <span>${s.name}</span>
+                    <span class="text-orange-500 font-bold font-mono">R$ ${s.base_price}</span>
+                </div>
+            `).join("");
+        }
+
+        const { data: fotos } = await sb.from("post_media").select("*");
+        if (fotos) {
+            document.getElementById("lista-fotos").innerHTML = fotos.map(f => `
+                <img src="${f.file_path}" class="rounded-xl aspect-square object-cover border border-zinc-800">
+            `).join("");
+        }
+    } catch (e) { console.error("Erro ao carregar:", e); }
+}
+
+// NOVA FUNÇÃO: ENVIA O PEDIDO PARA O SUPABASE
+async function enviarPedido() {
+    const nome = document.getElementById('nome-cliente').value;
+    const msg = document.getElementById('mensagem-pedido').value;
+
+    if (!nome || !msg) {
+        alert("Ei! Preencha seu nome e a ideia da tatuagem antes de enviar.");
+        return;
+    }
+
+    const { error } = await sb.from('booking_requests').insert([
+        { message: `Cliente: ${nome} - Ideia: ${msg}`, status: 'new' }
+    ]);
+
+    if (!error) {
+        alert('Seu pedido foi enviado com sucesso para o Gato Preto!');
+        document.getElementById('form-booking').reset(); // Limpa as caixas
+    } else {
+        alert('Ops! Deu um erro de conexão. Tente novamente.');
+        console.error("Erro do Supabase:", error);
+    }
+}
+
+// Inicia a tela
+carregar();
+</script>
+</body>
+</html>
